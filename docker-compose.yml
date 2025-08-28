@@ -1,0 +1,45 @@
+version: '3.8'
+
+services:
+  file-converter:
+    build: .
+    container_name: file-converter-app
+    ports:
+      - "3000:3000"
+    volumes:
+      - ./data:/data
+      - ./logs:/app/logs
+    environment:
+      - NODE_ENV=production
+      - PORT=3000
+      - MAX_FILE_SIZE=10485760
+      - UPLOAD_DIR=/data/tmp
+      - CLEANUP_INTERVAL=3600000
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "node", "healthcheck.js"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 40s
+
+  # Optional NGINX reverse proxy
+  nginx:
+    image: nginx:alpine
+    container_name: file-converter-nginx
+    ports:
+      - "80:80"
+      - "443:443"
+    volumes:
+      - ./nginx/nginx.conf:/etc/nginx/nginx.conf:ro
+      - ./nginx/ssl:/etc/nginx/ssl:ro
+      - ./logs/nginx:/var/log/nginx
+    depends_on:
+      - file-converter
+    restart: unless-stopped
+    profiles:
+      - nginx
+
+volumes:
+  data:
+  logs:
